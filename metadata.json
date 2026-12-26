@@ -1,0 +1,6 @@
+{
+  "name": "Swimpa",
+  "description": "Pizarrón blanco compartido con post-its limpios, recordatorios sin culpa y rescate grupal anti-spam para estudiantes, parejas y grupos de amigos. Beta web PWA sin IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
