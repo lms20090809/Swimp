@@ -1,1 +1,73 @@
-.github/workflows/build-ios.yml
+name: Crear Swimp IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Descargar archivos del proyecto
+        uses: actions/checkout@v4
+
+      - name: Configurar entorno Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Construir web y envolver para iOS
+        run: |
+          npm install
+          npm run build
+          WEB_DIR="dist"
+          if [ ! -d "dist" ] && [ -d "build" ]; then WEB_DIR="build"; fi
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            npx cap init "Swimp" "com.swimp.app" --web-dir="$WEB_DIR"
+          fi
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Compilar app de iOS sin firma
+        run: |
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            xcodebuild build \
+              -workspace ios/App/App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -destination "generic/platform=iOS" \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGN_STYLE=Manual \
+              DEVELOPMENT_TEAM="" \
+              PROVISIONING_PROFILE_SPECIFIER=""
+          else
+            xcodebuild build \
+              -project ios/App/App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -destination "generic/platform=iOS" \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGN_STYLE=Manual \
+              DEVELOPMENT_TEAM="" \
+              PROVISIONING_PROFILE_SPECIFIER=""
+          fi
+
+      - name: Empaquetar como archivo .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r Swimp.ipa Payload
+
+      - name: Guardar Swimp.ipa para descarga
+        uses: actions/upload-artifact@v4
+        with:
+          name: Swimp-IPA
+          path: Swimp.ipa
